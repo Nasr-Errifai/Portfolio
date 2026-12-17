@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { Content } from './types';
-import { api, fetchContent } from './api';
+import { api, fetchContent, trackVisit } from './api';
 import { fallbackContent } from './data';
 
 const NAV = [
@@ -126,13 +126,20 @@ export default function App() {
   const [topic, setTopic] = useState('All');
 
   useEffect(() => {
+    trackVisit();
     fetchContent().then(({ content: c, fromApi: live }) => {
       setContent(c);
       setFromApi(live);
     });
   }, []);
 
-  const { profile, projects, certificates, skills, education } = content;
+  const { profile, skills, education } = content;
+  const byOrder = <T extends { sort_order?: number; id: number }>(items: T[]) =>
+    [...items].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.id - b.id);
+  const projects = byOrder(content.projects.filter((p) => p.visible !== false));
+  const certificates = byOrder(content.certificates.filter((c) => c.visible !== false));
+  const show = (key: string) =>
+    (profile.sections as Record<string, boolean> | undefined)?.[key] !== false;
   const topics = ['All', ...Array.from(new Set(certificates.map((c) => c.topic)))];
   const shownCerts = topic === 'All' ? certificates : certificates.filter((c) => c.topic === topic);
   const hirelink = projects.find((p) => p.slug === 'hirelink');
@@ -143,7 +150,7 @@ export default function App() {
         <div className="wrap nav-inner">
           <a className="logo" href="#top">{profile.name}</a>
           <nav className="nav-links" aria-label="Main">
-            {NAV.map(([label, href]) => <a key={href} href={href}>{label}</a>)}
+            {NAV.filter(([, href]) => show(href.slice(1))).map(([label, href]) => <a key={href} href={href}>{label}</a>)}
             <a href={profile.github} target="_blank" rel="noreferrer">GitHub</a>
             <a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
             <a className="btn btn-action" href="#contact" style={{ minHeight: 44 }}>Open to internships</a>
@@ -176,6 +183,7 @@ export default function App() {
           </div>
         </div>
 
+        {show('about') && (
         <Section id="about" label="/01 About" title="About me">
           <p style={{ maxWidth: '65ch' }}>{profile.about}</p>
           <h3 style={{ marginTop: 36 }}>What I can do for a team</h3>
@@ -185,7 +193,9 @@ export default function App() {
           <h3 style={{ marginTop: 36 }}>Languages</h3>
           <p>{profile.languages.map((l) => `${l.name} (${l.level})`).join(' · ')}</p>
         </Section>
+        )}
 
+        {show('projects') && (
         <Section id="projects" label="/02 Projects" title="Five projects, all on my GitHub">
           <div className="grid">
             {projects.map((p) => (
@@ -205,7 +215,9 @@ export default function App() {
             ))}
           </div>
         </Section>
+        )}
 
+        {show('hirelink') && (
         <Section id="hirelink" label="/03 Case study" title="HireLink — AI recruitment">
           <p style={{ maxWidth: '65ch' }}>
             <strong>Problem.</strong> Recruiters read many CVs that do not match the job.
@@ -233,7 +245,9 @@ export default function App() {
           {hirelink && <p><a href={hirelink.github} target="_blank" rel="noreferrer">View the HireLink repository</a></p>}
           <SimulatedDemo />
         </Section>
+        )}
 
+        {show('skills') && (
         <Section id="skills" label="/04 Skills" title="Skills">
           <div className="grid">
             {skills.map((group) => (
@@ -244,7 +258,9 @@ export default function App() {
             ))}
           </div>
         </Section>
+        )}
 
+        {show('education') && (
         <Section id="education" label="/05 Education" title="Education">
           <ol className="numbered">
             {education.map((e) => (
@@ -256,7 +272,9 @@ export default function App() {
             ))}
           </ol>
         </Section>
+        )}
 
+        {show('certificates') && (
         <Section id="certificates" label="/06 Certificates" title={`${certificates.length} certificates`}>
           <div className="chips" role="group" aria-label="Filter certificates by topic">
             {topics.map((t) => (
@@ -274,7 +292,9 @@ export default function App() {
             ))}
           </div>
         </Section>
+        )}
 
+        {show('contact') && (
         <Section id="contact" label="/07 Contact" title="Let's find our match.">
           <div className="hero-grid">
             <div>
@@ -293,6 +313,7 @@ export default function App() {
             <ContactForm email={profile.email} />
           </div>
         </Section>
+        )}
       </main>
 
       <footer>

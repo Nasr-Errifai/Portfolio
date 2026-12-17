@@ -32,6 +32,10 @@ export const fallbackContent: Content = {
       "AI Integration",
       "Version Control & Deployment"
     ],
+    "sections": {
+      "about": true, "projects": true, "hirelink": true, "skills": true,
+      "education": true, "certificates": true, "contact": true
+    },
     "languages": [
       {
         "name": "Arabic",
@@ -53,6 +57,8 @@ export const fallbackContent: Content = {
       "slug": "hirelink",
       "title": "HireLink",
       "featured": true,
+      "visible": true,
+      "sort_order": 0,
       "problem": "Recruiters lose time reading CVs that do not match the job.",
       "description": "AI-assisted recruitment platform: CVs (PDF/DOCX) and job offers are converted to embeddings and compared by semantic similarity, with match explanations (acquired/missing skills, experience, education, location) and improvement advice. Candidate, recruiter and admin spaces with token authentication. Built alone over about one month as an end-of-third-year project.",
       "tags": [
@@ -73,6 +79,8 @@ export const fallbackContent: Content = {
       "slug": "nexfit",
       "title": "NexFit",
       "featured": true,
+      "visible": true,
+      "sort_order": 1,
       "problem": "People need training programs and progress tracking in one place.",
       "description": "Fitness platform with training programs, progress tracking and explainable recommendations. React/TypeScript frontend, FastAPI backend, Supabase PostgreSQL with Auth and Storage.",
       "tags": [
@@ -91,6 +99,8 @@ export const fallbackContent: Content = {
       "slug": "eventsma",
       "title": "EventsMa",
       "featured": false,
+      "visible": true,
+      "sort_order": 2,
       "problem": "Moroccan events need simple discovery and secure ticketing.",
       "description": "Event discovery and online ticketing platform (EMSI academic project): event and ticket management, online payment with Stripe, secure QR codes signed with HMAC and validated at entry, roles for client, organizer, agent and administrator, JWT authentication.",
       "tags": [
@@ -111,6 +121,8 @@ export const fallbackContent: Content = {
       "slug": "bazart",
       "title": "BazArt",
       "featured": false,
+      "visible": true,
+      "sort_order": 3,
       "problem": "Moroccan artisans need an online shop to sell their products.",
       "description": "Marketplace for Moroccan artisans (academic project): catalogue by categories, product pages, cart and orders with delivery choice and status tracking, client space with registration and profile.",
       "tags": [
@@ -127,6 +139,8 @@ export const fallbackContent: Content = {
       "slug": "portfolio",
       "title": "Portfolio",
       "featured": false,
+      "visible": true,
+      "sort_order": 4,
       "problem": "A personal site to present projects, skills and certificates.",
       "description": "Previous personal portfolio built with React, Vite, Tailwind CSS and Framer Motion, with Supabase for content.",
       "tags": [
@@ -147,49 +161,63 @@ export const fallbackContent: Content = {
       "title": "Introduction to Machine Learning",
       "issuer": "Duke University",
       "topic": "Machine Learning",
-      "verify_url": ""
+      "verify_url": "",
+      "visible": true,
+      "sort_order": 0
     },
     {
       "id": 2,
       "title": "Prompt Engineering for ChatGPT",
       "issuer": "Vanderbilt University",
       "topic": "Generative AI",
-      "verify_url": ""
+      "verify_url": "",
+      "visible": true,
+      "sort_order": 1
     },
     {
       "id": 3,
       "title": "NoSQL systems",
       "issuer": "Universidad Nacional Autónoma de México",
       "topic": "Databases",
-      "verify_url": ""
+      "verify_url": "",
+      "visible": true,
+      "sort_order": 2
     },
     {
       "id": 4,
       "title": "Mastering Advanced SQL Queries",
       "issuer": "Coursera",
       "topic": "SQL",
-      "verify_url": ""
+      "verify_url": "",
+      "visible": true,
+      "sort_order": 3
     },
     {
       "id": 5,
       "title": "SQL in Action: Writing and Optimizing Queries",
       "issuer": "Coursera",
       "topic": "SQL",
-      "verify_url": ""
+      "verify_url": "",
+      "visible": true,
+      "sort_order": 4
     },
     {
       "id": 6,
       "title": "Step Into SQL: From Zero to Querying Databases",
       "issuer": "Coursera",
       "topic": "SQL",
-      "verify_url": ""
+      "verify_url": "",
+      "visible": true,
+      "sort_order": 5
     },
     {
       "id": 7,
       "title": "Introduction à la programmation orientée objet en C++",
       "issuer": "EPFL",
       "topic": "Programming",
-      "verify_url": ""
+      "verify_url": "",
+      "visible": true,
+      "sort_order": 6
     }
   ],
   "skills": [
