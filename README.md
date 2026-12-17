@@ -23,8 +23,16 @@ https://nasr-errifai.github.io
 - The frontend asks the backend for content. **If the backend is off, the site
   still renders** with bundled fallback data.
 - The contact form posts to the backend and messages are stored in the database.
-- The `/admin` page lets Nasr add / edit / delete projects and certificates,
-  update availability, and read contact messages.
+- The `/admin` page is a full **dashboard**: visitor analytics (how many
+  people visited, unique visitors, visits today / 7 / 30 days, a 14-day
+  chart, top pages, where visitors come from, devices, and recent visits
+  with date + time), plus easy control of the main site — add / edit / delete /
+  hide / feature / reorder projects and certificates, edit profile and
+  availability, turn site sections on/off, and read / mark / delete messages.
+- **Analytics privacy:** the site sends one small signal per visit. Only a
+  SHA-256 hash of a random browser id, the page, the referrer origin, device
+  and browser are stored. Raw IP addresses are never stored, and visits to
+  `/admin` are not counted. Numbers start at 0 and only count real visits.
 
 ## Project structure
 
@@ -35,7 +43,7 @@ portfolio-fullstack/
 │   └── src/             App.tsx, pages/Admin.tsx, api.ts, data.ts (fallback)
 ├── backend/             Python FastAPI
 │   └── app/             main.py, models.py, store.py, seed_data.py
-├── supabase/            schema.sql + seed.sql
+├── supabase/            schema.sql + seed.sql + analytics.sql + dashboard.sql
 ├── docker-compose.yml
 └── README.md
 ```
@@ -69,20 +77,33 @@ npm run dev
 Open http://localhost:5173 — the hero shows "Live data from FastAPI API"
 when the backend is running.
 
-### 3. Admin page
+### 3. Admin dashboard
 
 Open http://localhost:5173/admin and log in with the `ADMIN_TOKEN` value
-from `backend/.env`. You can:
+from `backend/.env`. The dashboard has a sidebar with:
 
-- edit profile, headline, availability and internship length,
-- add / edit / delete projects and certificates,
-- read messages sent from the contact form.
+- **Overview** — total visits, unique visitors, visits today, messages,
+  projects, certificates, 14-day chart, recent visits, quick actions.
+- **Analytics** — visits today / 7 / 30 days, chart, top pages, where
+  visitors come from, devices, recent visits with date and time.
+- **Projects / Certificates** — search, add, edit, delete, show/hide,
+  featured (projects), and ↑ ↓ reorder.
+- **Profile & Site** — headline, about, availability, internship length,
+  links, services, languages, main-site section on/off switches, and a live
+  hero preview.
+- **Messages** — read contact messages, reply by email, mark read/unread, delete.
+- **Settings / Help** — API + storage status and useful links.
 
 ## Supabase setup (real database)
 
 1. Create a free project at https://supabase.com
 2. In the dashboard, open **SQL Editor**, paste and run `supabase/schema.sql`.
 3. Then paste and run `supabase/seed.sql` (inserts Nasr's real content).
+
+> **Already have the Supabase project from before?** You do not need to redo
+> the schema. Just run these two small files once in the SQL Editor:
+> `supabase/analytics.sql` (creates the `visits` table) and
+> `supabase/dashboard.sql` (adds show/hide, ordering and message-read columns).
 4. Go to **Project Settings → API** and copy:
    - **Project URL** → `SUPABASE_URL`
    - **service_role key** → `SUPABASE_SERVICE_ROLE_KEY`
@@ -93,6 +114,20 @@ from `backend/.env`. You can:
 Never put it in the frontend, never commit `.env` to GitHub.
 Row Level Security is enabled: the public can read content tables,
 only the backend can write, and messages are private.
+
+## API endpoints (main ones)
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/api/health` | public | Status + storage mode |
+| GET | `/api/content` | public | Visible profile, projects, certificates, skills, education |
+| POST | `/api/contact` | public | Send a contact message |
+| POST | `/api/analytics/visit` | public | Record one visit (hashed visitor id, no IP) |
+| GET | `/api/analytics/stats` | admin token | Totals, unique, today/7/30 days, 14-day series, top pages/referrers, devices, recent visits |
+| POST/PUT/DELETE | `/api/projects[/{id}]`, `/api/certificates[/{id}]` | admin token | Manage content |
+| POST | `/api/projects/reorder`, `/api/certificates/reorder` | admin token | Save display order |
+| PUT | `/api/profile` | admin token | Profile + section visibility |
+| GET/PATCH/DELETE | `/api/messages[/{id}]` | admin token | Inbox: list, mark read/unread, delete |
 
 ## Environment variables
 
