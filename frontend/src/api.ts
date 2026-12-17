@@ -3,8 +3,13 @@ import type {
 } from './types';
 import { fallbackContent } from './data';
 
+// Local dev talks to uvicorn on :8000; in production (Vercel) the FastAPI
+// backend runs as a serverless function on the same origin under /api.
 export const API_URL: string =
-  (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000';
+  (import.meta.env.VITE_API_URL as string | undefined) ??
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:8000'
+    : '');
 
 export async function fetchContent(
   token?: string,
