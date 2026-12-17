@@ -40,6 +40,10 @@ SEED = {
             {"name": "French", "level": "Professional"},
             {"name": "English", "level": "Professional"},
         ],
+        "sections": {
+            "about": True, "projects": True, "hirelink": True, "skills": True,
+            "education": True, "certificates": True, "contact": True,
+        },
     },
     "projects": [
         {
@@ -47,6 +51,8 @@ SEED = {
             "slug": "hirelink",
             "title": "HireLink",
             "featured": True,
+            "visible": True,
+            "sort_order": 0,
             "problem": "Recruiters lose time reading CVs that do not match the job.",
             "description": (
                 "AI-assisted recruitment platform: CVs (PDF/DOCX) and job offers are "
@@ -66,6 +72,8 @@ SEED = {
             "slug": "nexfit",
             "title": "NexFit",
             "featured": True,
+            "visible": True,
+            "sort_order": 1,
             "problem": "People need training programs and progress tracking in one place.",
             "description": (
                 "Fitness platform with training programs, progress tracking and "
@@ -82,6 +90,8 @@ SEED = {
             "slug": "eventsma",
             "title": "EventsMa",
             "featured": False,
+            "visible": True,
+            "sort_order": 2,
             "problem": "Moroccan events need simple discovery and secure ticketing.",
             "description": (
                 "Event discovery and online ticketing platform (EMSI academic project): "
@@ -99,6 +109,8 @@ SEED = {
             "slug": "bazart",
             "title": "BazArt",
             "featured": False,
+            "visible": True,
+            "sort_order": 3,
             "problem": "Moroccan artisans need an online shop to sell their products.",
             "description": (
                 "Marketplace for Moroccan artisans (academic project): catalogue by "
@@ -115,6 +127,8 @@ SEED = {
             "slug": "portfolio",
             "title": "Portfolio",
             "featured": False,
+            "visible": True,
+            "sort_order": 4,
             "problem": "A personal site to present projects, skills and certificates.",
             "description": (
                 "Previous personal portfolio built with React, Vite, Tailwind CSS and "
@@ -127,13 +141,13 @@ SEED = {
         },
     ],
     "certificates": [
-        {"id": 1, "title": "Introduction to Machine Learning", "issuer": "Duke University", "topic": "Machine Learning", "verify_url": ""},
-        {"id": 2, "title": "Prompt Engineering for ChatGPT", "issuer": "Vanderbilt University", "topic": "Generative AI", "verify_url": ""},
-        {"id": 3, "title": "NoSQL systems", "issuer": "Universidad Nacional Autónoma de México", "topic": "Databases", "verify_url": ""},
-        {"id": 4, "title": "Mastering Advanced SQL Queries", "issuer": "Coursera", "topic": "SQL", "verify_url": ""},
-        {"id": 5, "title": "SQL in Action: Writing and Optimizing Queries", "issuer": "Coursera", "topic": "SQL", "verify_url": ""},
-        {"id": 6, "title": "Step Into SQL: From Zero to Querying Databases", "issuer": "Coursera", "topic": "SQL", "verify_url": ""},
-        {"id": 7, "title": "Introduction à la programmation orientée objet en C++", "issuer": "EPFL", "topic": "Programming", "verify_url": ""},
+        {"id": 1, "title": "Introduction to Machine Learning", "issuer": "Duke University", "topic": "Machine Learning", "verify_url": "", "visible": True, "sort_order": 0},
+        {"id": 2, "title": "Prompt Engineering for ChatGPT", "issuer": "Vanderbilt University", "topic": "Generative AI", "verify_url": "", "visible": True, "sort_order": 1},
+        {"id": 3, "title": "NoSQL systems", "issuer": "Universidad Nacional Autónoma de México", "topic": "Databases", "verify_url": "", "visible": True, "sort_order": 2},
+        {"id": 4, "title": "Mastering Advanced SQL Queries", "issuer": "Coursera", "topic": "SQL", "verify_url": "", "visible": True, "sort_order": 3},
+        {"id": 5, "title": "SQL in Action: Writing and Optimizing Queries", "issuer": "Coursera", "topic": "SQL", "verify_url": "", "visible": True, "sort_order": 4},
+        {"id": 6, "title": "Step Into SQL: From Zero to Querying Databases", "issuer": "Coursera", "topic": "SQL", "verify_url": "", "visible": True, "sort_order": 5},
+        {"id": 7, "title": "Introduction à la programmation orientée objet en C++", "issuer": "EPFL", "topic": "Programming", "verify_url": "", "visible": True, "sort_order": 6},
     ],
     "skills": [
         {"category": "Languages", "items": ["Python", "TypeScript", "JavaScript", "SQL", "PHP", "Java", "C++"]},
@@ -167,4 +181,5 @@ SEED = {
         },
     ],
     "messages": [],
+    "visits": [],
 }
