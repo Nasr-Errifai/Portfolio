@@ -324,13 +324,96 @@ class JsonStore:
         return compute_stats(visits)
 
 
+class _RestResult:
+    def __init__(self, data):
+        self.data = data if isinstance(data, list) else []
+
+
+class _RestQuery:
+    """Minimal PostgREST query builder covering exactly what SupabaseStore uses.
+
+    Direct REST (httpx) instead of supabase-py: the pinned supabase-py rejects
+    the new sb_secret_ keys at create_client ("Invalid API key"), while the
+    PostgREST API accepts both sb_secret_ and legacy service_role JWT keys
+    in the apikey header.
+    """
+
+    def __init__(self, client, table):
+        self._client = client
+        self._table = table
+        self._method = "GET"
+        self._payload = None
+        self._params = {}
+
+    def select(self, columns="*"):
+        self._method = "GET"
+        self._params["select"] = columns
+        return self
+
+    def insert(self, payload):
+        self._method = "POST"
+        self._payload = payload
+        return self
+
+    def update(self, payload):
+        self._method = "PATCH"
+        self._payload = payload
+        return self
+
+    def delete(self):
+        self._method = "DELETE"
+        return self
+
+    def upsert(self, payload):
+        self._method = "POST"
+        self._payload = payload
+        self._upsert = True
+        return self
+
+    def eq(self, column, value):
+        self._params[column] = f"eq.{value}"
+        return self
+
+    def order(self, column, desc=False):
+        self._params["order"] = f"{column}.{'desc' if desc else 'asc'}"
+        return self
+
+    def limit(self, count):
+        self._params["limit"] = str(count)
+        return self
+
+    def execute(self):
+        headers = {"Prefer": "return=representation"}
+        if getattr(self, "_upsert", False):
+            headers["Prefer"] = "return=representation,resolution=merge-duplicates"
+        response = self._client.request(
+            self._method, f"/rest/v1/{self._table}",
+            params=self._params, json=self._payload, headers=headers,
+        )
+        response.raise_for_status()
+        return _RestResult(response.json() if response.content else [])
+
+
+class _RestDb:
+    def __init__(self, url, key):
+        import httpx
+
+        headers = {"apikey": key, "Content-Type": "application/json"}
+        if key.startswith("eyJ"):  # legacy service_role JWT
+            headers["Authorization"] = f"Bearer {key}"
+        self._client = httpx.Client(
+            base_url=url.rstrip("/"), headers=headers, timeout=15, trust_env=False
+        )
+
+    def table(self, name):
+        return _RestQuery(self._client, name)
+
+
 class SupabaseStore:
     mode = "supabase"
 
     def __init__(self, url: str, service_role_key: str):
-        from supabase import create_client
-
-        self.db = create_client(url, service_role_key)
+        self.db = _RestDb(url, service_role_key)
 
     def get_content(self, include_hidden: bool = False) -> dict:
         profile_rows = self.db.table("profile").select("data").eq("id", 1).execute().data
