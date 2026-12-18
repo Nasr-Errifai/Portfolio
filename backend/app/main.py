@@ -178,6 +178,46 @@ async def upload_asset(kind: str, file: UploadFile = File(...)):
     return {"status": "uploaded", "kind": kind, "url": public_url}
 
 
+@app.post("/api/upload/certificate/{certificate_id}", dependencies=[Depends(require_admin)])
+async def upload_certificate_image(certificate_id: int, file: UploadFile = File(...)):
+    types = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
+    ext = types.get(file.content_type or "")
+    if ext is None:
+        raise HTTPException(status_code=415, detail="Certificate image must be PNG, JPG or WebP")
+    data = await file.read()
+    if len(data) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="File too large (max 5 MB)")
+    url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+    key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    if not url or not key:
+        raise HTTPException(status_code=503, detail="Upload needs Supabase storage")
+    import time
+
+    import httpx
+
+    filename = f"certificate-{certificate_id}-{int(time.time())}.{ext}"
+    headers = {"apikey": key, "Content-Type": file.content_type, "x-upsert": "true"}
+    if key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {key}"
+    with httpx.Client(timeout=30, trust_env=False) as client:
+        response = client.post(
+            f"{url}/storage/v1/object/portfolio-assets/{filename}",
+            content=data, headers=headers,
+        )
+    if response.status_code not in (200, 201):
+        raise HTTPException(status_code=502, detail=f"Storage upload failed ({response.status_code})")
+    public_url = f"{url}/storage/v1/object/public/portfolio-assets/{filename}"
+    certs = store.get_content(include_hidden=True)["certificates"]
+    cert = next((c for c in certs if c["id"] == certificate_id), None)
+    if cert is None:
+        raise HTTPException(status_code=404, detail="Certificate not found")
+    payload = {k: cert.get(k, "") for k in ("title", "issuer", "topic", "verify_url", "credential_id")}
+    payload.update(visible=cert.get("visible", True), sort_order=cert.get("sort_order", 0),
+                   image_url=public_url)
+    store.update_certificate(certificate_id, payload)
+    return {"status": "uploaded", "url": public_url}
+
+
 @app.post("/api/contact", status_code=201)
 def contact(payload: ContactIn):
     message = store.add_message(payload.model_dump())

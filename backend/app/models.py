@@ -22,6 +22,8 @@ class CertificateIn(BaseModel):
     issuer: str = Field(min_length=1, max_length=160)
     topic: str = Field(min_length=1, max_length=80)
     verify_url: str = ""
+    image_url: str = ""
+    credential_id: str = ""
     visible: bool = True
     sort_order: int = 0
 
