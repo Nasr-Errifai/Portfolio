@@ -5,18 +5,22 @@ import { fallbackContent } from './data';
 
 const NAV = [
   ['About', '#about'], ['Projects', '#projects'], ['HireLink', '#hirelink'],
-  ['Skills', '#skills'], ['Education', '#education'],
+  ['Skills', '#skills'], ['Stack', '#stack'], ['Education', '#education'],
   ['Certificates', '#certificates'], ['Contact', '#contact'],
 ] as const;
 
-function Section({ id, label, title, children }: {
-  id: string; label: string; title: string; children: React.ReactNode;
+function Section({ id, num, label, title, note, children }: {
+  id: string; num: string; label: string; title: React.ReactNode;
+  note?: string; children: React.ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`}>
-      <div className="wrap">
-        <p className="mono section-label">{label}</p>
-        <h2 className="section-title" id={`${id}-title`}>{title}</h2>
+    <section id={id} aria-labelledby={`${id}-title`} className="ed-section">
+      <div className="wrap reveal">
+        <div className="sec-head">
+          <span className="sec-num">{num} · {label}</span>
+          <h2 className="section-title" id={`${id}-title`}>{title}</h2>
+          {note && <p className="sec-note">{note}</p>}
+        </div>
         {children}
       </div>
     </section>
@@ -45,7 +49,7 @@ function SimulatedDemo() {
     setSelected((prev) => prev.includes(skill) ? prev.filter((s) => s !== skill) : [...prev, skill]);
 
   return (
-    <div className="card" style={{ marginTop: 28 }}>
+    <div className="card demo-card">
       <p className="badge">Simulated demo — sample data, not real candidates</p>
       <h3 style={{ marginTop: 14 }}>Try the matching idea</h3>
       <p className="muted">Pick the skills a job needs. Sample candidates are ranked by skill overlap,
@@ -60,8 +64,10 @@ function SimulatedDemo() {
         {ranked.map((c, i) => (
           <li key={c.name}>
             <span className="num">0{i + 1}</span>
-            <span><strong>{c.name}</strong> — {c.score}% match
-              <span className="muted"> · matched: {c.matched.join(', ') || 'none'}</span></span>
+            <span className="demo-row"><strong>{c.name}</strong> — {c.score}% match
+              <span className="muted"> · matched: {c.matched.join(', ') || 'none'}</span>
+              <span className="demo-bar" aria-hidden="true"><i style={{ width: `${c.score}%` }} /></span>
+            </span>
           </li>
         ))}
       </ol>
@@ -90,7 +96,7 @@ function ContactForm({ email }: { email: string }) {
       setForm({ ...form, [key]: e.target.value });
 
   return (
-    <form onSubmit={submit} aria-label="Contact form">
+    <form onSubmit={submit} aria-label="Contact form" className="card contact-form">
       <div className="field">
         <label htmlFor="c-name">Your name</label>
         <input id="c-name" required value={form.name} onChange={set('name')} autoComplete="name" />
@@ -120,10 +126,13 @@ function ContactForm({ email }: { email: string }) {
   );
 }
 
+const FOCUS_WORDS = ['semantic search', 'embeddings', 'machine learning', 'full-stack apps', 'SQL & data'];
+
 export default function App() {
   const [content, setContent] = useState<Content>(fallbackContent);
   const [fromApi, setFromApi] = useState(false);
   const [topic, setTopic] = useState('All');
+  const [focus, setFocus] = useState(0);
 
   useEffect(() => {
     trackVisit();
@@ -132,6 +141,25 @@ export default function App() {
       setFromApi(live);
     });
   }, []);
+
+  useEffect(() => {
+    const t = setInterval(() => setFocus((f) => (f + 1) % FOCUS_WORDS.length), 2400);
+    return () => clearInterval(t);
+  }, []);
+
+  // Scroll-reveal, like the static Light Editorial version.
+  useEffect(() => {
+    const els = document.querySelectorAll('.site .reveal');
+    if (!('IntersectionObserver' in window)) {
+      els.forEach((el) => el.classList.add('in'));
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold: 0.08 });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [content]);
 
   const { profile, skills, education } = content;
   const byOrder = <T extends { sort_order?: number; id: number }>(items: T[]) =>
@@ -143,73 +171,136 @@ export default function App() {
   const topics = ['All', ...Array.from(new Set(certificates.map((c) => c.topic)))];
   const shownCerts = topic === 'All' ? certificates : certificates.filter((c) => c.topic === topic);
   const hirelink = projects.find((p) => p.slug === 'hirelink');
+  const stackItems = Array.from(new Set(skills.flatMap((g) => g.items)));
+  const bentoSpan = ['span4', 'span2', 'span3', 'span3', 'wide'];
 
   return (
-    <>
+    <div className="site">
       <header className="nav">
         <div className="wrap nav-inner">
-          <a className="logo" href="#top">{profile.name}</a>
+          <a className="logo" href="#top" aria-label={`${profile.name} — back to top`}>
+            <span className="mark-n" aria-hidden="true">N</span>{profile.name}
+          </a>
           <nav className="nav-links" aria-label="Main">
-            {NAV.filter(([, href]) => show(href.slice(1))).map(([label, href]) => <a key={href} href={href}>{label}</a>)}
-            <a href={profile.github} target="_blank" rel="noreferrer">GitHub</a>
-            <a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
-            <a className="btn btn-action" href="#contact" style={{ minHeight: 44 }}>Open to internships</a>
+            {NAV.filter(([, href]) => show(href.slice(1) === 'stack' ? 'skills' : href.slice(1)))
+              .map(([label, href]) => <a key={href} href={href}>{label}</a>)}
+            <a href={profile.github} target="_blank" rel="noreferrer">GitHub ↗</a>
+            <a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
+            <a className="btn btn-action hire-btn" href="#contact">Open to internships</a>
           </nav>
         </div>
       </header>
 
       <main id="top">
         <div className="hero">
-          <div className="wrap hero-grid">
-            <div>
-              <p className="mono section-label">AI &amp; Data Science · {profile.school} · {profile.location}</p>
-              <h1>{profile.headline}</h1>
-              <p className="muted">
-                Hi, I&apos;m {profile.name}, an {profile.role} at {profile.school}.
-                I turn CVs and job offers into embeddings and match them with
-                semantic search — and I build the full-stack apps around the model.
-              </p>
-              <p><span className="badge">{profile.availability}</span></p>
-              {profile.internship_length && <p className="muted">Internship length: {profile.internship_length}</p>}
-              <div className="hero-actions">
-                <a className="btn btn-action" href="#projects">View projects</a>
-                <a className="btn" href={profile.cv} download>Download CV</a>
-              </div>
-              <p className="mono muted" style={{ marginTop: 18 }}>
-                {fromApi ? '● Live data from FastAPI API' : '○ Offline mode — bundled data (start the backend for live data)'}
-              </p>
+          <div className="wrap">
+            <div className="hero-meta mono" aria-hidden="true">
+              <span>/Portfolio — {new Date().getFullYear()}</span>
+              <span className="hero-meta-mid">{profile.location}</span>
+              <span className="hero-open"><i />Open to internships</span>
             </div>
-            <img className="hero-photo" src={profile.photo} alt={profile.name} loading="eager" />
+            <div className="hero-main">
+              <div>
+                <p className="kicker mono">{profile.name} · {profile.school}</p>
+                <h1>
+                  <span className="line">AI <em>&amp;</em> DATA</span>
+                  <span className="line outline">SCIENCE</span>
+                  <span className="line">STUDENT<span className="dot-end" aria-hidden="true">.</span></span>
+                </h1>
+                <p className="lede">
+                  <strong>{profile.headline}.</strong> I&apos;m {profile.name}, an {profile.role} at{' '}
+                  <strong>{profile.school}</strong> in {profile.location}. I turn CVs and job offers
+                  into embeddings and match them with semantic search — and I build the
+                  full-stack apps around the model.
+                </p>
+                <p className="hero-focus mono" aria-label="Current focus areas">
+                  Focus&nbsp;→&nbsp;<span className="focus-word" key={focus}>{FOCUS_WORDS[focus]}</span>
+                  <span className="caret" aria-hidden="true" />
+                </p>
+                <p className="avail"><span className="badge">{profile.availability}</span></p>
+                {profile.internship_length && <p className="muted">Internship length: {profile.internship_length}</p>}
+                <div className="hero-actions">
+                  <a className="btn btn-action" href="#projects">View projects</a>
+                  <a className="btn" href={profile.cv} download>Download CV</a>
+                </div>
+                <div className="hero-links">
+                  <a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
+                  <a href={profile.github} target="_blank" rel="noreferrer">GitHub ↗</a>
+                  <a href="#hirelink">HireLink case study ↓</a>
+                </div>
+                <p className="mono muted live-note">
+                  {fromApi ? '● Live data from FastAPI API' : '○ Offline mode — bundled data (start the backend for live data)'}
+                </p>
+              </div>
+              <figure className="photo-frame">
+                <img className="hero-photo" src={profile.photo} alt={profile.name} loading="eager" />
+                <figcaption>
+                  <span className="who">{profile.name}</span>
+                  <span className="where">{profile.school}<br />{profile.location}</span>
+                </figcaption>
+                <div className="photo-strip">
+                  <a href="#certificates">{certificates.length} certificates →</a>
+                  <a href="#hirelink">Featured: HireLink →</a>
+                </div>
+              </figure>
+            </div>
+            <dl className="hero-stats" aria-label="Profile in numbers">
+              <div><dt>{projects.length}</dt><dd>Projects on GitHub</dd></div>
+              <div><dt>{certificates.length}</dt><dd>Certificates earned</dd></div>
+              <div><dt>{profile.school.replace('EMSI ', '')}</dt><dd>EMSI engineering cycle</dd></div>
+              <div><dt>{profile.languages.length}</dt><dd>Languages — {profile.languages.map((l) => l.name.slice(0, 2).toUpperCase()).join(' · ')}</dd></div>
+            </dl>
           </div>
         </div>
 
+        <div className="marquee" aria-label="Technologies I work with">
+          <ul className="marquee-track">
+            {stackItems.map((s) => <li key={s}>{s}</li>)}
+            {stackItems.map((s) => <li key={`dup-${s}`} className="dup" aria-hidden="true">{s}</li>)}
+          </ul>
+        </div>
+
         {show('about') && (
-        <Section id="about" label="/01 About" title="About me">
-          <p style={{ maxWidth: '65ch' }}>{profile.about}</p>
-          <h3 style={{ marginTop: 36 }}>What I can do for a team</h3>
-          <div className="services">
-            {profile.services.map((s) => <span className="service" key={s}>{s}</span>)}
+        <Section id="about" num="/01" label="ABOUT" title="About"
+          note="An engineer in training, focused on intelligent systems.">
+          <div className="about-grid">
+            <div>
+              <p className="bio">{profile.about}</p>
+              <h3 className="sub-title">What I can do for a team</h3>
+              <div className="services">
+                {profile.services.map((s) => <span className="service" key={s}>{s}</span>)}
+              </div>
+            </div>
+            <div className="card lang-card">
+              <h3>Languages</h3>
+              <ul className="lang-list">
+                {profile.languages.map((l) => (
+                  <li key={l.name}><span>{l.name}</span><span className="mono muted">{l.level}</span></li>
+                ))}
+              </ul>
+              <p className="muted">{profile.location} · {profile.school}</p>
+            </div>
           </div>
-          <h3 style={{ marginTop: 36 }}>Languages</h3>
-          <p>{profile.languages.map((l) => `${l.name} (${l.level})`).join(' · ')}</p>
         </Section>
         )}
 
         {show('projects') && (
-        <Section id="projects" label="/02 Projects" title="Five projects, all on my GitHub">
-          <div className="grid">
-            {projects.map((p) => (
-              <article className="card" key={p.id}>
-                {p.featured && <p className="badge">Featured</p>}
-                <h3 style={{ marginTop: 10 }}>{p.title}</h3>
-                <p><strong>Problem:</strong> {p.problem}</p>
-                <p className="muted">{p.description}</p>
+        <Section id="projects" num="/02" label="PROJECTS"
+          title={<>{projects.length === 5 ? 'Five' : projects.length} projects, <span>all on my GitHub</span></>}
+          note="Real repositories, with the command to run each one.">
+          <div className="bento">
+            {projects.map((p, i) => (
+              <article className={`card proj ${bentoSpan[i] ?? 'span3'}${p.featured ? ' featured' : ''}`} key={p.id}>
+                <p className="proj-kicker">/0{i + 1}{p.featured ? ' · Featured' : ''}</p>
+                <h3>{p.title}</h3>
+                <p className="problem">{p.problem}</p>
+                <p className="desc">{p.description}</p>
                 <div className="tags">{p.tags.map((t) => <span className="tag" key={t}>{t}</span>)}</div>
-                {p.execute && <p className="mono muted">▶ Execute: {p.execute}</p>}
+                {p.execute && <p className="mono muted execute">▶ Execute: {p.execute}</p>}
                 <div className="card-links">
-                  <a href={p.github} target="_blank" rel="noreferrer">GitHub</a>
-                  {p.live && <a href={p.live} target="_blank" rel="noreferrer">Live site</a>}
-                  {p.slug === 'hirelink' && <a href="#hirelink">Read case study</a>}
+                  <a className="plain" href={p.github} target="_blank" rel="noreferrer">GitHub ↗</a>
+                  {p.live && <a className="plain" href={p.live} target="_blank" rel="noreferrer">Live site ↗</a>}
+                  {p.slug === 'hirelink' && <a className="plain" href="#hirelink">Read case study ↓</a>}
                 </div>
               </article>
             ))}
@@ -218,14 +309,16 @@ export default function App() {
         )}
 
         {show('hirelink') && (
-        <Section id="hirelink" label="/03 Case study" title="HireLink — AI recruitment">
-          <p style={{ maxWidth: '65ch' }}>
-            <strong>Problem.</strong> Recruiters read many CVs that do not match the job.
-            Keyword search misses good candidates who use different words.
-          </p>
-          <p style={{ maxWidth: '65ch' }}>
-            <strong>Solution.</strong> {hirelink?.description}
-          </p>
+        <Section id="hirelink" num="/03" label="CASE STUDY"
+          title={<>HireLink, <span>by meaning</span></>}
+          note="Keyword search misses good people. Read CVs by meaning instead.">
+          <div className="case-grid">
+            <p className="bio">
+              <strong>Problem.</strong> Recruiters read many CVs that do not match the job.
+              Keyword search misses good candidates who use different words.
+            </p>
+            <p className="bio"><strong>Solution.</strong> {hirelink?.description}</p>
+          </div>
           <div className="pipeline" aria-label="HireLink matching pipeline">
             {[
               ['01 · Read the CV', 'PDF/DOCX parsing extracts text, skills and experience.'],
@@ -242,27 +335,40 @@ export default function App() {
           <p><strong>My role:</strong> built alone over about one month as an end-of-third-year project —
             frontend, FastAPI API, database and matching pipeline.</p>
           <p><strong>Stack:</strong> React · TypeScript · Tailwind CSS · FastAPI · PostgreSQL (Supabase) · pgvector</p>
-          {hirelink && <p><a href={hirelink.github} target="_blank" rel="noreferrer">View the HireLink repository</a></p>}
+          {hirelink && <p><a href={hirelink.github} target="_blank" rel="noreferrer">View the HireLink repository ↗</a></p>}
           <SimulatedDemo />
         </Section>
         )}
 
         {show('skills') && (
-        <Section id="skills" label="/04 Skills" title="Skills">
-          <div className="grid">
-            {skills.map((group) => (
-              <div className="card" key={group.category}>
-                <h3>{group.category}</h3>
+        <>
+        <Section id="skills" num="/04" label="SKILLS"
+          title={<>Skills, <span>where I used them</span></>}
+          note="Grouped the way I actually work with them.">
+          <div className="bento skills-bento">
+            {skills.map((group, i) => (
+              <div className={`card stack-card ${i === 0 ? 'span3' : i === 1 ? 'span3' : 'span2'}`} key={group.category}>
+                <h3><span className="stack-ic" aria-hidden="true">{group.category.charAt(0)}</span>{group.category}</h3>
                 <div className="tags">{group.items.map((s) => <span className="tag" key={s}>{s}</span>)}</div>
               </div>
             ))}
           </div>
         </Section>
+        <Section id="stack" num="/05" label="STACK"
+          title={<>Technologies <span>I work with</span></>}>
+          <div className="marquee marquee-static" aria-label="Technology stack">
+            <ul className="marquee-track reverse">
+              {[...stackItems].reverse().map((s) => <li key={s}>{s}</li>)}
+              {[...stackItems].reverse().map((s) => <li key={`dup-${s}`} className="dup" aria-hidden="true">{s}</li>)}
+            </ul>
+          </div>
+        </Section>
+        </>
         )}
 
         {show('education') && (
-        <Section id="education" label="/05 Education" title="Education">
-          <ol className="numbered">
+        <Section id="education" num="/06" label="EDUCATION" title="My timeline">
+          <ol className="numbered edu-list">
             {education.map((e) => (
               <li key={e.id}>
                 <span className="num">{e.period}</span>
@@ -275,19 +381,24 @@ export default function App() {
         )}
 
         {show('certificates') && (
-        <Section id="certificates" label="/06 Certificates" title={`${certificates.length} certificates`}>
+        <Section id="certificates" num="/07" label="CERTIFICATES"
+          title={<>{certificates.length === 7 ? 'Seven' : certificates.length} <span>certificates</span></>}
+          note="Verified on LinkedIn. Filter by topic.">
           <div className="chips" role="group" aria-label="Filter certificates by topic">
             {topics.map((t) => (
               <button key={t} className="chip" aria-pressed={topic === t} onClick={() => setTopic(t)}>{t}</button>
             ))}
           </div>
-          <div className="grid">
+          <div className="cert-grid">
             {shownCerts.map((c) => (
-              <article className="card" key={c.id}>
-                <p className="mono section-label">{c.topic}</p>
-                <h3>{c.title}</h3>
-                <p className="muted">{c.issuer}</p>
-                {c.verify_url && <a href={c.verify_url} target="_blank" rel="noreferrer">Verify certificate</a>}
+              <article className="card cert" key={c.id}>
+                <span className="seal" aria-hidden="true">✓</span>
+                <div>
+                  <p className="mono section-label">{c.topic}</p>
+                  <h3>{c.title}</h3>
+                  <p className="muted">{c.issuer}</p>
+                  {c.verify_url && <a href={c.verify_url} target="_blank" rel="noreferrer">Verify certificate ↗</a>}
+                </div>
               </article>
             ))}
           </div>
@@ -295,20 +406,29 @@ export default function App() {
         )}
 
         {show('contact') && (
-        <Section id="contact" label="/07 Contact" title="Let's find our match.">
-          <div className="hero-grid">
+        <Section id="contact" num="/08" label="CONTACT"
+          title={<>Let&apos;s find <span>our match.</span></>}>
+          <div className="contact-grid">
             <div>
-              <p className="muted">
+              <p className="bio">
                 {profile.availability}. The form sends your message to my backend API
-                (FastAPI + Supabase). You can also reach me directly:
+                (FastAPI + Supabase) — it lands in my admin dashboard. You can also reach me directly:
               </p>
-              <ul>
-                <li>Email: <a href={`mailto:${profile.email}`}>{profile.email}</a></li>
-                <li>LinkedIn: <a href={profile.linkedin} target="_blank" rel="noreferrer">Nasr Errifai</a></li>
-                <li>GitHub: <a href={profile.github} target="_blank" rel="noreferrer">Nasr-Errifai</a></li>
-                <li>Location: {profile.location}</li>
-              </ul>
-              <a className="btn" href={profile.cv} download>Download CV (PDF)</a>
+              <div className="contact-cards">
+                <a className="contact-card" href={`mailto:${profile.email}`}>
+                  <span className="mono muted">EMAIL</span><strong>{profile.email}</strong><span aria-hidden="true">↗</span>
+                </a>
+                <a className="contact-card" href={profile.linkedin} target="_blank" rel="noreferrer">
+                  <span className="mono muted">LINKEDIN</span><strong>{profile.name}</strong><span aria-hidden="true">↗</span>
+                </a>
+                <a className="contact-card" href={profile.github} target="_blank" rel="noreferrer">
+                  <span className="mono muted">GITHUB</span><strong>Nasr-Errifai</strong><span aria-hidden="true">↗</span>
+                </a>
+                <div className="contact-card">
+                  <span className="mono muted">LOCATION</span><strong>{profile.location}</strong><span />
+                </div>
+              </div>
+              <a className="btn" href={profile.cv} download style={{ marginTop: 22 }}>Download CV (PDF)</a>
             </div>
             <ContactForm email={profile.email} />
           </div>
@@ -317,14 +437,15 @@ export default function App() {
       </main>
 
       <footer>
-        <div className="wrap">
+        <div className="wrap footer-inner">
           <p className="mono muted">
             © {new Date().getFullYear()} {profile.name} · React + FastAPI + Supabase ·{' '}
             <a href={profile.website} target="_blank" rel="noreferrer">{profile.website}</a> ·{' '}
             <a href="/admin">Admin</a>
           </p>
+          <a className="mono" href="#top">Back to top ↑</a>
         </div>
       </footer>
-    </>
+    </div>
   );
 }
