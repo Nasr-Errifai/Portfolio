@@ -7,7 +7,7 @@ Docs: http://localhost:8000/docs
 import os
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from .models import CertificateIn, ContactIn, ProfileIn, ProjectIn, ReorderIn, VisitIn
@@ -107,6 +107,75 @@ def delete_certificate(certificate_id: int):
 @app.put("/api/profile", dependencies=[Depends(require_admin)])
 def update_profile(payload: ProfileIn):
     return store.update_profile(payload.model_dump())
+
+
+# --- Photo / CV upload (admin) ---------------------------------------------
+# Files go to the public Supabase Storage bucket "portfolio-assets" and the
+# returned public URL is saved into the profile (photo / cv fields), so the
+# main site picks the new file up immediately.
+_UPLOAD_RULES = {
+    "photo": {
+        "field": "photo",
+        "types": {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"},
+        "max_bytes": 5 * 1024 * 1024,
+    },
+    "cv": {
+        "field": "cv",
+        "types": {"application/pdf": "pdf"},
+        "max_bytes": 10 * 1024 * 1024,
+    },
+}
+
+
+@app.post("/api/upload/{kind}", dependencies=[Depends(require_admin)])
+async def upload_asset(kind: str, file: UploadFile = File(...)):
+    rule = _UPLOAD_RULES.get(kind)
+    if rule is None:
+        raise HTTPException(status_code=404, detail="Unknown upload kind")
+    ext = rule["types"].get(file.content_type or "")
+    if ext is None:
+        raise HTTPException(
+            status_code=415,
+            detail=f"Unsupported file type for {kind}: {file.content_type}",
+        )
+    data = await file.read()
+    if len(data) > rule["max_bytes"]:
+        raise HTTPException(status_code=413, detail="File too large")
+    url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+    key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    if not url or not key:
+        raise HTTPException(
+            status_code=503,
+            detail="Upload needs Supabase storage (SUPABASE_URL / key not set)",
+        )
+    import time
+
+    import httpx
+
+    filename = f"{kind}-{int(time.time())}.{ext}"
+    headers = {
+        "apikey": key,
+        "Content-Type": file.content_type,
+        "x-upsert": "true",
+    }
+    if key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {key}"
+    with httpx.Client(timeout=30, trust_env=False) as client:
+        response = client.post(
+            f"{url}/storage/v1/object/portfolio-assets/{filename}",
+            content=data,
+            headers=headers,
+        )
+    if response.status_code not in (200, 201):
+        raise HTTPException(
+            status_code=502,
+            detail=f"Storage upload failed ({response.status_code}): {response.text[:200]}",
+        )
+    public_url = f"{url}/storage/v1/object/public/portfolio-assets/{filename}"
+    profile = store.get_content(include_hidden=True)["profile"]
+    profile[rule["field"]] = public_url
+    store.update_profile(profile)
+    return {"status": "uploaded", "kind": kind, "url": public_url}
 
 
 @app.post("/api/contact", status_code=201)
