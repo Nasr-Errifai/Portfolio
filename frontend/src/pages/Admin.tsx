@@ -32,7 +32,7 @@ const emptyProject: Omit<Project, 'id'> = {
   problem: '', description: '', tags: [], github: '', live: '', execute: '',
 };
 const emptyCertificate: Omit<Certificate, 'id'> = {
-  title: '', issuer: '', topic: '', verify_url: '', visible: true, sort_order: 0,
+  title: '', issuer: '', topic: '', verify_url: '', image_url: '', credential_id: '', visible: true, sort_order: 0,
 };
 
 function fmtDateTime(iso: string): string {
@@ -607,6 +607,26 @@ export default function Admin() {
                       {certificate.verify_url
                         ? <a href={certificate.verify_url} target="_blank" rel="noreferrer">Verify link ↗</a>
                         : <p className="mono muted">No verification link yet</p>}
+                      {certificate.image_url && (
+                        <a href={certificate.image_url} target="_blank" rel="noreferrer">
+                          <img className="dash-cert-thumb" src={certificate.image_url}
+                            alt={`Certificate image: ${certificate.title}`} loading="lazy" />
+                        </a>
+                      )}
+                      <div className="field">
+                        <label htmlFor={`cert-img-${certificate.id}`}>
+                          {certificate.image_url ? 'Replace certificate image' : 'Upload certificate image'} (PNG/JPG/WebP)
+                        </label>
+                        <input id={`cert-img-${certificate.id}`} type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            void run(() => api.uploadCertificateImage(token, certificate.id, file),
+                              'Certificate image uploaded — it now shows on the main site.');
+                            e.target.value = '';
+                          }} />
+                      </div>
                     </div>
                     <div className="dash-item-actions">
                       <Toggle label="Visible" checked={certificate.visible !== false}
@@ -644,10 +664,10 @@ export default function Admin() {
             }}>
               <h2>{editingCert ? 'Edit certificate' : 'Add a certificate'}</h2>
               <div className="dash-form-grid">
-                {(['title', 'issuer', 'topic', 'verify_url'] as const).map((key) => (
+                {(['title', 'issuer', 'topic', 'verify_url', 'credential_id'] as const).map((key) => (
                   <div className="field" key={key}>
                     <label htmlFor={`ce-${key}`}>{key.replace('_', ' ')}</label>
-                    <input id={`ce-${key}`} required={key !== 'verify_url'} value={certForm[key]}
+                    <input id={`ce-${key}`} required={key !== 'verify_url' && key !== 'credential_id'} value={certForm[key]}
                       onChange={(e) => setCertForm({ ...certForm, [key]: e.target.value })} />
                   </div>
                 ))}
