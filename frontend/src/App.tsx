@@ -9,6 +9,24 @@ const NAV = [
   ['Certificates', '#certificates'], ['Contact', '#contact'],
 ] as const;
 
+
+const TECH_ICONS: Record<string, string> = {
+  Python: 'python', TypeScript: 'typescript', JavaScript: 'javascript', PHP: 'php',
+  Java: 'openjdk', 'C++': 'cplusplus', React: 'react', 'Tailwind CSS': 'tailwindcss',
+  Bootstrap: 'bootstrap', HTML5: 'html5', CSS3: 'css', FastAPI: 'fastapi',
+  'Django REST': 'django', Laravel: 'laravel', PostgreSQL: 'postgresql',
+  Supabase: 'supabase', MongoDB: 'mongodb', MySQL: 'mysql', SQLite: 'sqlite',
+  Git: 'git', GitHub: 'github', GitLab: 'gitlab', 'GitHub Actions': 'githubactions',
+  Linux: 'linux', Figma: 'figma', pytest: 'pytest',
+};
+
+function TechIcon({ name }: { name: string }) {
+  const slug = TECH_ICONS[name];
+  if (!slug) return <span className="tech-ic tech-ic-fallback" aria-hidden="true">◆</span>;
+  return <img className="tech-ic" src={`https://cdn.simpleicons.org/${slug}`}
+    alt="" aria-hidden="true" loading="lazy" width="18" height="18" />;
+}
+
 function Section({ id, num, label, title, note, children }: {
   id: string; num: string; label: string; title: React.ReactNode;
   note?: string; children: React.ReactNode;
@@ -349,7 +367,7 @@ export default function App() {
             {skills.map((group, i) => (
               <div className={`card stack-card ${i === 0 ? 'span3' : i === 1 ? 'span3' : 'span2'}`} key={group.category}>
                 <h3><span className="stack-ic" aria-hidden="true">{group.category.charAt(0)}</span>{group.category}</h3>
-                <div className="tags">{group.items.map((s) => <span className="tag" key={s}>{s}</span>)}</div>
+                <div className="tags">{group.items.map((s) => <span className="tag tag-tech" key={s}><TechIcon name={s} />{s}</span>)}</div>
               </div>
             ))}
           </div>
@@ -358,8 +376,8 @@ export default function App() {
           title={<>Technologies <span>I work with</span></>}>
           <div className="marquee marquee-static" aria-label="Technology stack">
             <ul className="marquee-track reverse">
-              {[...stackItems].reverse().map((s) => <li key={s}>{s}</li>)}
-              {[...stackItems].reverse().map((s) => <li key={`dup-${s}`} className="dup" aria-hidden="true">{s}</li>)}
+              {[...stackItems].reverse().map((s) => <li key={s}><TechIcon name={s} />{s}</li>)}
+              {[...stackItems].reverse().map((s) => <li key={`dup-${s}`} className="dup" aria-hidden="true"><TechIcon name={s} />{s}</li>)}
             </ul>
           </div>
         </Section>
