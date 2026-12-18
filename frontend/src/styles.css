@@ -466,3 +466,28 @@ th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--li
   .site .marquee-track .dup { display: none; }
   .site .hero-open i, .site .caret { animation: none; }
 }
+
+/* ---------- Responsive polish: phone / tablet / desktop ---------- */
+img, video, svg { max-width: 100%; height: auto; }
+input, textarea, select { max-width: 100%; }
+@media (max-width: 640px) {
+  .site .nav-inner { flex-wrap: wrap; gap: 10px; padding-top: 10px; padding-bottom: 10px; }
+  .site .hire-btn { padding: 10px 16px; }
+  .site .hero-meta { flex-wrap: wrap; gap: 8px 14px; }
+  .site .hero-actions, .site .hero-cta { flex-wrap: wrap; }
+  .site .hero-actions .btn, .site .hero-cta .btn { flex: 1 1 auto; justify-content: center; text-align: center; }
+  .site .contact-form { padding: 22px 18px; }
+  .site .contact-card { grid-template-columns: 72px 1fr; }
+  .site .contact-card > :last-child { display: none; }
+  .site h2, .site .sec-title { font-size: clamp(1.9rem, 9vw, 2.6rem); overflow-wrap: break-word; }
+  .site p, .site li, .site a { overflow-wrap: break-word; }
+  input, textarea, select { font-size: 16px; } /* prevents iOS auto-zoom on focus */
+  .dash-main { padding: 20px 16px; }
+  .stat-grid, .dash-grid { grid-template-columns: 1fr 1fr; }
+  table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}
+@media (max-width: 400px) {
+  .site .wrap { padding: 0 16px; }
+  .site .hero h1 { font-size: clamp(2.5rem, 14.5vw, 3.4rem); }
+  .stat-grid, .dash-grid { grid-template-columns: 1fr; }
+}
