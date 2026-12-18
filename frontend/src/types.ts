@@ -20,7 +20,7 @@ export interface Project {
 }
 
 export interface Certificate {
-  id: number; title: string; issuer: string; topic: string; verify_url: string;
+  id: number; title: string; issuer: string; topic: string; verify_url: string; image_url?: string; credential_id?: string;
   visible?: boolean; sort_order?: number;
 }
 

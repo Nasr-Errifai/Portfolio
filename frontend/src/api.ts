@@ -114,6 +114,15 @@ export const api = {
     if (!res.ok) throw new Error(`Upload failed (${res.status}): ${await res.text()}`);
     return res.json() as Promise<{ status: string; kind: string; url: string }>;
   },
+  uploadCertificateImage: async (token: string, id: number, file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`${API_URL}/api/upload/certificate/${id}`, {
+      method: 'POST', headers: { 'X-Admin-Token': token }, body: form,
+    });
+    if (!res.ok) throw new Error(`Upload failed (${res.status}): ${await res.text()}`);
+    return res.json() as Promise<{ status: string; url: string }>;
+  },
   listMessages: (token: string) => request<ContactMessage[]>('/api/messages', {}, token),
   markMessageRead: (token: string, id: number) =>
     request<ContactMessage>(`/api/messages/${id}/read`, { method: 'PATCH' }, token),

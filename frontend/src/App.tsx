@@ -392,12 +392,18 @@ export default function App() {
           <div className="cert-grid">
             {shownCerts.map((c) => (
               <article className="card cert" key={c.id}>
-                <span className="seal" aria-hidden="true">✓</span>
+                {c.image_url ? (
+                  <a className="cert-img" href={c.verify_url || c.image_url} target="_blank" rel="noreferrer"
+                    aria-label={`Open certificate: ${c.title}`}>
+                    <img src={c.image_url} alt={`Certificate: ${c.title} — ${c.issuer}`} loading="lazy" />
+                  </a>
+                ) : <span className="seal" aria-hidden="true">✓</span>}
                 <div>
                   <p className="mono section-label">{c.topic}</p>
                   <h3>{c.title}</h3>
                   <p className="muted">{c.issuer}</p>
-                  {c.verify_url && <a href={c.verify_url} target="_blank" rel="noreferrer">Verify certificate ↗</a>}
+                  {c.credential_id && <p className="mono muted">Credential ID: {c.credential_id}</p>}
+                  {c.verify_url && <a className="btn cert-verify" href={c.verify_url} target="_blank" rel="noreferrer">Show credential ↗</a>}
                 </div>
               </article>
             ))}
