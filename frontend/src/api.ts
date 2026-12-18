@@ -103,6 +103,17 @@ export const api = {
     request<Certificate[]>('/api/certificates/reorder', { method: 'POST', body: JSON.stringify({ ids }) }, token),
   updateProfile: (token: string, body: Profile) =>
     request<Profile>('/api/profile', { method: 'PUT', body: JSON.stringify(body) }, token),
+  uploadAsset: async (token: string, kind: 'photo' | 'cv', file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`${API_URL}/api/upload/${kind}`, {
+      method: 'POST',
+      headers: { 'X-Admin-Token': token },
+      body: form,
+    });
+    if (!res.ok) throw new Error(`Upload failed (${res.status}): ${await res.text()}`);
+    return res.json() as Promise<{ status: string; kind: string; url: string }>;
+  },
   listMessages: (token: string) => request<ContactMessage[]>('/api/messages', {}, token),
   markMessageRead: (token: string, id: number) =>
     request<ContactMessage>(`/api/messages/${id}/read`, { method: 'PATCH' }, token),
