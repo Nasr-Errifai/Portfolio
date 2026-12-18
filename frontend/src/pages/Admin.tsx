@@ -690,6 +690,34 @@ export default function Admin() {
                   </div>
                 ))}
               </div>
+              <div className="dash-form-grid">
+                <div className="field">
+                  <label htmlFor="p-photo-upload">Photo (PNG/JPG/WebP, max 5 MB)</label>
+                  <input id="p-photo-upload" type="file" accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      void run(async () => {
+                        const r = await api.uploadAsset(token, 'photo', file);
+                        setProfileDraft({ ...profileDraft, photo: r.url });
+                      }, 'Photo uploaded — the main site now shows the new photo.');
+                      e.target.value = '';
+                    }} />
+                </div>
+                <div className="field">
+                  <label htmlFor="p-cv-upload">CV (PDF, max 10 MB)</label>
+                  <input id="p-cv-upload" type="file" accept="application/pdf"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      void run(async () => {
+                        const r = await api.uploadAsset(token, 'cv', file);
+                        setProfileDraft({ ...profileDraft, cv: r.url });
+                      }, 'CV uploaded — Download CV now serves the new file.');
+                      e.target.value = '';
+                    }} />
+                </div>
+              </div>
               <div className="field">
                 <label htmlFor="p-about">About</label>
                 <textarea id="p-about" value={profileDraft.about}
